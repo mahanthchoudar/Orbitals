@@ -1,0 +1,60 @@
+% Wire format: fixed header, frame fragmentation, reassembly. Standalone PDF.
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\begin{document}
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=1.3mm]},
+  note/.style={font=\tiny, text=black!65}, x=1mm, y=1mm]
+
+% ---------- (a) 32-byte header as a byte grid ----------
+\node[anchor=west, font=\scriptsize\bfseries] at (0,12) {(a) datagram header: 32 bytes, little endian};
+\def\bw{2.4}
+\foreach \i in {0,...,31} {
+  \draw[black!35, fill=white] (\i*\bw,0) rectangle ++(\bw,4.6);
+}
+% shaded regions: start byte / length / colour
+\fill[blue!18, opacity=0.75] (0*\bw,0) rectangle (4*\bw,4.6);
+\fill[green!18, opacity=0.75] (4*\bw,0) rectangle (5*\bw,4.6);
+\fill[orange!20, opacity=0.75] (5*\bw,0) rectangle (6*\bw,4.6);
+\fill[black!10, opacity=0.75] (6*\bw,0) rectangle (7*\bw,4.6);
+\fill[blue!18, opacity=0.75] (7*\bw,0) rectangle (11*\bw,4.6);
+\fill[green!18, opacity=0.75] (11*\bw,0) rectangle (19*\bw,4.6);
+\fill[orange!20, opacity=0.75] (19*\bw,0) rectangle (23*\bw,4.6);
+\fill[blue!18, opacity=0.75] (23*\bw,0) rectangle (31*\bw,4.6);
+\foreach \i in {0,...,31} { \draw[black!35] (\i*\bw,0) rectangle ++(\bw,4.6); }
+\node[font=\tiny, text=black!60] at (16*\bw,5.6) {byte offset $\rightarrow$};
+
+\node[note, anchor=west, align=left] at (0,-2.4)
+  {fields, left to right: magic 4\,B, ver 1, type 1, flags 1, seq 4, ts 8, len 4, sid 8};
+\node[note, anchor=west] at (0,-6.2)
+  {ts = capture time (int64) used for latency; sid = session id};
+
+% ---------- (b) fragmentation ----------
+\node[anchor=west, font=\scriptsize\bfseries] at (0,-16) {(b) one frame $=$ $N$ datagrams};
+\foreach \x/\txt in {0/0, 28/$i$} {
+  \draw[fill=black!8] (\x,-24) rectangle ++(6.5,5.2);
+  \node[font=\tiny] at (\x+3.25,-21.4) {hdr};
+  \draw[fill=orange!18] (\x+6.5,-24) rectangle ++(17,5.2);
+  \node[font=\tiny] at (\x+15,-21.4) {frag \txt};
+}
+\node at (59,-21.4) {$\cdots$};
+\draw[fill=black!8] (64,-24) rectangle ++(6.5,5.2);
+\node[font=\tiny] at (67.25,-21.4) {hdr};
+\draw[fill=orange!18] (70.5,-24) rectangle ++(17,5.2);
+\node[font=\tiny] at (79,-21.4) {frag $N{-}1$};
+\node[note, anchor=west] at (0,-28.4)
+  {frame header carries meta$[0]$ index, meta$[1]$ count, meta$[2]$ bytes, meta$[3]$ serial};
+
+% ---------- (c) reassembly ----------
+\node[anchor=west, font=\scriptsize\bfseries] at (0,-36) {(c) all-or-nothing assembly};
+\node[draw, rounded corners=1pt, fill=green!10, minimum width=33mm,
+      minimum height=8mm, align=center] (ok) at (16.5,-45)
+  {all indices present,\\ length matches};
+\node[draw, rounded corners=1pt, fill=red!10, minimum width=33mm,
+      minimum height=8mm, align=center] (bad) at (60,-45)
+  {fragment missing\\ or new serial};
+\draw[->] (ok.east) -- node[above, note] {deliver} ++(11mm,0);
+\draw[->] (bad.east) -- node[above, note] {drop} ++(9mm,0);
+\node[note, anchor=west] at (0,-52) {a lost datagram costs one frame, never a corrupted picture};
+\end{tikzpicture}
+\end{document}

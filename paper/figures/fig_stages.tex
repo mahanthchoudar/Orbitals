@@ -1,0 +1,31 @@
+% Measured stage breakdown at 512x576 per eye (data: paper/data/stages.csv).
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  width=8.6cm, height=5.2cm,
+  ybar, bar width=13pt,
+  ylabel={time per frame (ms)},
+  symbolic x coords={predict,render_left,render_right,warp,composite},
+  xtick=data,
+  xticklabels={predict,render,render,warp,composite},
+  xticklabel style={font=\scriptsize},
+  tick label style={font=\scriptsize},
+  label style={font=\small},
+  ymin=0, ymax=52,
+  enlarge x limits=0.12,
+  grid=major, grid style={black!12},
+  axis line style={black!60},
+  nodes near coords,
+  nodes near coords style={font=\tiny, /pgf/number format/fixed,
+    /pgf/number format/precision=1},
+  every node near coord/.append style={anchor=south, yshift=1pt},
+]
+\addplot[fill=black!20, draw=black!60]
+  table[col sep=comma, x=stage, y=mean_ms] {../data/stages.csv};
+\end{axis}
+\end{tikzpicture}
+\end{document}

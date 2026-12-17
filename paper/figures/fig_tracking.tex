@@ -1,0 +1,55 @@
+% Tracking / interaction pipeline. Standalone PDF.
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\begin{document}
+\begin{tikzpicture}[
+  font=\scriptsize, >={Stealth[length=1.3mm]},
+  b/.style={draw=black!70, rounded corners=1pt, fill=blue!6, align=center,
+            inner sep=2.6pt, minimum height=7mm, text width=19mm},
+  s/.style={b, fill=black!7},
+  o/.style={b, fill=green!9},
+  lbl/.style={font=\tiny\itshape, text=black!60}
+]
+
+% camera branch (row 1)
+\node[s] (img) {camera frame};
+\node[b, right=3.2mm of img] (har) {Harris corners};
+\node[b, right=3.2mm of har] (ncc) {NCC matching};
+\node[b, right=3.2mm of ncc] (rans) {RANSAC essential};
+\node[b, right=3.2mm of rans] (tri) {triangulation};
+
+% imu branch (row 2)
+\node[s, below=11mm of img] (imu) {IMU 200\,Hz};
+\node[b, right=3.2mm of imu] (ahrs) {Mahony filter};
+\node[b, right=3.2mm of ahrs] (zv) {zero-velocity update};
+
+% fusion row (row 3, aligned under the middle)
+\node[o, below=12mm of ahrs, xshift=12mm] (fuse) {metric scale + fusion};
+\node[o, right=8mm of fuse] (pred) {pose predictor};
+\node[o, right=8mm of pred] (head) {head pose at display time};
+
+\draw[->] (img) -- (har);
+\draw[->] (har) -- (ncc);
+\draw[->] (ncc) -- (rans);
+\draw[->] (rans) -- (tri);
+\draw[->] (imu) -- (ahrs);
+\draw[->] (ahrs) -- (zv);
+\draw[->] (tri.south) |- (fuse.north);
+\draw[->] (zv.south) |- (fuse.north);
+\draw[->] (fuse) -- (pred);
+\draw[->] (pred) -- (head);
+\node[lbl, below=1mm of rans] {scale-free};
+
+% interaction panel
+\node[b, below=17mm of fuse, xshift=-6mm] (pinch) {pinch / grab FSM};
+\node[b, below=3mm of pinch] (ray) {hand ray $\rightarrow$ world};
+\node[o, below=3mm of ray] (grab) {plane-constrained manipulation};
+\draw[->] (pinch) -- (ray);
+\draw[->] (ray) -- (grab);
+\draw[->] (head.south) -- ++(0,-3mm) -| (ray.east);
+
+\node[draw=black!35, dashed, rounded corners=2pt, fit=(pinch)(ray)(grab),
+      inner sep=4pt, label={[lbl]below:gesture events $\rightarrow$ scene}] {};
+\end{tikzpicture}
+\end{document}

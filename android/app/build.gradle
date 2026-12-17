@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.vrlink.phone'
+    // The phone (Galaxy M06 5G) runs Android 15 / API 35; API 34 is the compile
+    // target because it is the lowest version that covers every API used here.
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.vrlink.phone"
+        // 26 covers camera2 + MediaCodec surface input comfortably and is above
+        // ARCore's floor of 24.
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+    }
+
+    buildTypes {
+        debug {
+            // The headset path is latency-bound: keep it debuggable but do not
+            // let the debug runtime add per-frame overhead we would blame on us.
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    buildFeatures {
+        buildConfig = false
+    }
+}
+
+dependencies {
+    // ARCore has been removed in favor of Mac-side VIO.
+    // 6DoF tracking is provided by the computer's VIO engine.
+
+    // Test dependencies
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test:2.0.21'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.0.21'
+}

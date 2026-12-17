@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vrlink"
+version = "0.1.0"
+description = "Phone-as-headset 6DoF VR system: Samsung phone + Mac."
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+video = ["av>=10.0.0"]
+hand = ["mediapipe>=0.10"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+vrlink-server = "vrlink.app.mac_server:main"
+vrlink-sim = "vrlink.tools.simulator:main"
+vrlink-bench = "vrlink.tools.benchmark:main"
+vrlink-calib = "vrlink.tools.calibrate:main"
+vrlink-bridge-check = "vrlink.tools.bridge_check:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"

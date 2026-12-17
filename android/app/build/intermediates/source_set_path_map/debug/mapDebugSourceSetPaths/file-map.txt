@@ -1,0 +1,7 @@
+com.vrlink.phone.app-pngs-0 /Users/mahanth/Documents/orbitals/android/app/build/generated/res/pngs/debug
+com.vrlink.phone.app-resValues-1 /Users/mahanth/Documents/orbitals/android/app/build/generated/res/resValues/debug
+com.vrlink.phone.app-packageDebugResources-2 /Users/mahanth/Documents/orbitals/android/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.vrlink.phone.app-packageDebugResources-3 /Users/mahanth/Documents/orbitals/android/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.vrlink.phone.app-debug-4 /Users/mahanth/Documents/orbitals/android/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.vrlink.phone.app-debug-5 /Users/mahanth/Documents/orbitals/android/app/src/debug/res
+com.vrlink.phone.app-main-6 /Users/mahanth/Documents/orbitals/android/app/src/main/res

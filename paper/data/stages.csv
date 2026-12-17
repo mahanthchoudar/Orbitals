@@ -1,0 +1,6 @@
+stage,mean_ms,ci95_ms
+predict,0.03,0.0
+render_left,18.16,0.06
+render_right,18.09,0.06
+warp,8.99,0.09
+composite,0.0,0.0

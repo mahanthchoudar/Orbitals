@@ -1,0 +1,108 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{sutherland1968}
+\citation{shi2011remote,pasman2001mobilear}
+\citation{forgiarini2026smartphone}
+\citation{controllerless2018}
+\citation{rasmussen2019insideout}
+\citation{klein2007ptam}
+\citation{murartal2015orbslam,murartal2017orbslam2}
+\citation{engel2014lsdslam}
+\citation{leutenegger2015okvis}
+\citation{qin2018vins}
+\citation{forster2017preintegration}
+\citation{mahony2008}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}Background and Related Work}{1}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{II}{1}{Background and Related Work}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Low-cost and smartphone-based VR}{1}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}6DoF tracking and visual-inertial odometry}{1}{subsection.2.2}\protected@file@percent }
+\citation{lowe2004sift}
+\citation{fischler1981ransac}
+\citation{zhang2000calibration}
+\citation{lee2015outatime}
+\citation{alhilal2022nebula}
+\citation{cai2016cloudgaming}
+\citation{vrih2025rendering}
+\citation{liu2021mecvr}
+\citation{zhao2017m2p}
+\citation{stauffert2020jitter}
+\citation{yang2019tolerance}
+\citation{zhang2020mediapipehands}
+\citation{lugaresi2019mediapipe}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Remote and cloud rendering}{2}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-D}}Latency and its perception}{2}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-E}}Gesture interaction}{2}{subsection.2.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {III}Problem Statement}{2}{section.3}\protected@file@percent }
+\newlabel{sec:problem}{{III}{2}{Problem Statement}{section.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Research Objectives and Contributions}{2}{section.4}\protected@file@percent }
+\newlabel{sec:contrib}{{IV}{2}{Research Objectives and Contributions}{section.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}System Architecture}{2}{section.5}\protected@file@percent }
+\newlabel{sec:architecture}{{V}{2}{System Architecture}{section.5}{}}
+\citation{mahony2008}
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Target device characteristics (Samsung Galaxy M06 5G, SM-M066B).}}{3}{table.1}\protected@file@percent }
+\newlabel{tab:hardware}{{I}{3}{Target device characteristics (Samsung Galaxy M06 5G, SM-M066B)}{table.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Hardware and Software Implementation}{3}{section.6}\protected@file@percent }
+\newlabel{sec:implementation}{{VI}{3}{Hardware and Software Implementation}{section.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Target hardware}{3}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Phone application}{3}{subsection.6.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Shipped configuration (excerpt).}}{3}{table.2}\protected@file@percent }
+\newlabel{tab:config}{{II}{3}{Shipped configuration (excerpt)}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}Host application}{3}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-D}}Configuration}{3}{subsection.6.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Six-DoF Tracking and Interaction Pipeline}{3}{section.7}\protected@file@percent }
+\newlabel{sec:tracking}{{VII}{3}{Six-DoF Tracking and Interaction Pipeline}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Attitude from inertial data}{3}{subsection.7.1}\protected@file@percent }
+\citation{lowe2004sift}
+\citation{fischler1981ransac}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces System decomposition. The phone is used for what it has dedicated silicon for: camera capture, inertial sampling, hardware video encode and decode, and display. The host performs all computation that needs a general-purpose CPU. Arrows show the two media streams; control messages share the same USB bulk endpoints.}}{4}{figure.1}\protected@file@percent }
+\newlabel{fig:arch}{{1}{4}{System decomposition. The phone is used for what it has dedicated silicon for: camera capture, inertial sampling, hardware video encode and decode, and display. The host performs all computation that needs a general-purpose CPU. Arrows show the two media streams; control messages share the same USB bulk endpoints}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Offline stereo composite from the software rasteriser, $512\times 576$ per eye, with barrel predistortion ($k_1=0.22$, $k_2=0.10$) and chromatic offset. No camera backdrop is present in this offline render, so the background is the scene clear colour.}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:frame}{{2}{4}{Offline stereo composite from the software rasteriser, $512\times 576$ per eye, with barrel predistortion ($k_1=0.22$, $k_2=0.10$) and chromatic offset. No camera backdrop is present in this offline render, so the background is the scene clear colour}{figure.2}{}}
+\newlabel{eq:ahrs}{{1}{4}{Attitude from inertial data}{equation.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}Visual odometry}{4}{subsection.7.2}\protected@file@percent }
+\newlabel{eq:sampson}{{2}{4}{Visual odometry}{equation.2}{}}
+\citation{forster2017preintegration}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Pose prediction}{5}{subsection.7.3}\protected@file@percent }
+\newlabel{eq:horizon}{{3}{5}{Pose prediction}{equation.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-D}}Session recentring}{5}{subsection.7.4}\protected@file@percent }
+\newlabel{eq:recentre}{{4}{5}{Session recentring}{equation.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-E}}Hand tracking and manipulation}{5}{subsection.7.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VIII}Communication and Networking Architecture}{5}{section.8}\protected@file@percent }
+\newlabel{sec:network}{{VIII}{5}{Communication and Networking Architecture}{section.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-A}}Wire format}{5}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-B}}Fragmentation and reassembly}{5}{subsection.8.2}\protected@file@percent }
+\newlabel{eq:survival}{{5}{5}{Fragmentation and reassembly}{equation.5}{}}
+\newlabel{eq:dup}{{6}{5}{Fragmentation and reassembly}{equation.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-C}}Why 1200 bytes}{5}{subsection.8.3}\protected@file@percent }
+\citation{azuma1997}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Tracking and interaction data flow. The camera and inertial branches are fused to obtain a metric pose; the hand branch consumes landmarks and a head-referenced ray to produce plane-constrained object motion. The recogniser is scene-free, so recognition and semantics can be tested separately.}}{6}{figure.3}\protected@file@percent }
+\newlabel{fig:tracking}{{3}{6}{Tracking and interaction data flow. The camera and inertial branches are fused to obtain a metric pose; the hand branch consumes landmarks and a head-referenced ray to produce plane-constrained object motion. The recogniser is scene-free, so recognition and semantics can be tested separately}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-D}}Session, security and reliability}{6}{subsection.8.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-E}}Frame-loop integration}{6}{subsection.8.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IX}Real-Time Rendering Pipeline}{6}{section.9}\protected@file@percent }
+\newlabel{sec:rendering}{{IX}{6}{Real-Time Rendering Pipeline}{section.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-A}}Stereo geometry}{6}{subsection.9.1}\protected@file@percent }
+\newlabel{eq:projection}{{7}{6}{Stereo geometry}{equation.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Transport format. (a) Fixed 32-byte header, shown as a byte grid. (b) A frame is split across $N$ datagrams, each repeating the 40-byte frame header so that any fragment is self-describing. (c) Reassembly is all-or-nothing: incomplete frames are dropped, never partially displayed.}}{7}{figure.4}\protected@file@percent }
+\newlabel{fig:protocol}{{4}{7}{Transport format. (a) Fixed 32-byte header, shown as a byte grid. (b) A frame is split across $N$ datagrams, each repeating the 40-byte frame header so that any fragment is self-describing. (c) Reassembly is all-or-nothing: incomplete frames are dropped, never partially displayed}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Host frame loop. Pose sampling, prediction, per-eye rendering, lens warp, compositing, encoding and fragmentation occur in one thread in a fixed order. The prediction horizon in \eqref  {eq:horizon} aligns the pose with the display instant rather than the sampling instant.}}{7}{figure.5}\protected@file@percent }
+\newlabel{fig:pipeline}{{5}{7}{Host frame loop. Pose sampling, prediction, per-eye rendering, lens warp, compositing, encoding and fragmentation occur in one thread in a fixed order. The prediction horizon in \eqref {eq:horizon} aligns the pose with the display instant rather than the sampling instant}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-B}}Lens predistortion}{7}{subsection.9.2}\protected@file@percent }
+\newlabel{eq:lens}{{8}{8}{Lens predistortion}{equation.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-C}}Compositing and passthrough}{8}{subsection.9.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IX-D}}Renderer and encoder}{8}{subsection.9.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {X}Experimental Methodology}{8}{section.10}\protected@file@percent }
+\newlabel{sec:method}{{X}{8}{Experimental Methodology}{section.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {X-A}}What is measured, and how}{8}{subsection.10.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Measurement environment.}}{8}{table.3}\protected@file@percent }
+\newlabel{tab:env}{{III}{8}{Measurement environment}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Measured frame cost versus per-eye resolution. Means over five trials of 50 frames; intervals are 95\,\% confidence half-widths.}}{8}{table.4}\protected@file@percent }
+\newlabel{tab:results}{{IV}{8}{Measured frame cost versus per-eye resolution. Means over five trials of 50 frames; intervals are 95\,\% confidence half-widths}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {X-B}}What is not measured}{8}{subsection.10.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {X-C}}Validation by test}{8}{subsection.10.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XI}Results and Performance Evaluation}{8}{section.11}\protected@file@percent }
+\newlabel{sec:results}{{XI}{8}{Results and Performance Evaluation}{section.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {XI-A}}Render cost and frame rate}{8}{subsection.11.1}\protected@file@percent }

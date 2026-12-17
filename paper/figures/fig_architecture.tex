@@ -1,0 +1,55 @@
+% System architecture. Compiled standalone to figures/fig_architecture.pdf.
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=1.6mm]},
+  box/.style={draw=black!70, rounded corners=1.2pt, fill=white,
+              align=center, inner sep=2.4pt, minimum height=5.8mm,
+              text width=32mm},
+  hw/.style={box, fill=black!7},
+  sw/.style={box, fill=blue!6},
+  group/.style={draw=black!45, dashed, rounded corners=3pt, inner sep=5pt},
+  lbl/.style={font=\scriptsize\itshape, text=black!65},
+  flow/.style={font=\scriptsize, align=center, text=black!75}
+]
+
+% ---------------- phone ----------------
+\node[hw] (cam)  {camera 640$\times$480 @ 10\,fps};
+\node[hw, below=2.6mm of cam] (imu) {IMU 200\,Hz (accel, gyro)};
+\node[hw, below=2.6mm of imu] (enc) {hardware H.264 encoder};
+\node[hw, below=2.6mm of enc] (dec) {MediaCodec $\rightarrow$ display surface};
+\node[hw, below=2.6mm of dec] (panel) {LCD 1600$\times$720, 90\,Hz};
+\node[group, fit=(cam)(imu)(enc)(dec)(panel)] (phone) {};
+\node[lbl, above=1mm of phone] {phone (Samsung Galaxy M06)};
+
+% ---------------- mac ----------------
+\node[sw, right=52mm of cam] (link) {session, auth, RTT, loss};
+\node[sw, below=2.6mm of link] (trk) {tracking: VIO / ARCore / IMU};
+\node[sw, below=2.6mm of trk] (ges) {gesture recogniser};
+\node[sw, below=2.6mm of ges] (scene) {scene graph + physics};
+\node[sw, below=2.6mm of scene] (rnd) {renderer: software / Eevee};
+\node[sw, below=2.6mm of rnd] (venc) {H.264 encoder (libx264) $\rightarrow$ downlink};
+\node[group, fit=(link)(trk)(ges)(scene)(rnd)(venc)] (mac) {};
+\node[lbl, above=1mm of mac] {MacBook (host)};
+
+% ---------------- vertical flows ----------------
+\draw[->, thick] ($(phone.east)+(0,1.9)$) --
+  node[above, sloped, flow] {uplink: pose, IMU, camera ($\approx$2\,Mbps)}
+  ($(mac.west)+(0,1.9)$);
+\draw[<-, thick] ($(phone.east)+(0,-1.6)$) --
+  node[below, sloped, flow] {downlink: stereo H.264 ($\approx$3\,Mbps)}
+  ($(mac.west)+(0,-1.6)$);
+\node[lbl] at ($(phone.south)!0.5!(mac.south)+(0,-4mm)$)
+  {Wi-Fi UDP, 1200-byte fragments};
+
+% ---------------- internal order ----------------
+\draw[->] (link) -- (trk);
+\draw[->] (trk) -- (ges);
+\draw[->] (ges) -- (scene);
+\draw[->] (scene) -- (rnd);
+\draw[->] (rnd) -- (venc);
+\end{tikzpicture}
+\end{document}

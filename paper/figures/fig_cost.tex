@@ -1,0 +1,33 @@
+% Measured pipeline cost vs per-eye resolution (data: paper/data/plot_cost.csv).
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+  width=8.4cm, height=5.6cm,
+  xlabel={per-eye width $W_e$ (px)},
+  ylabel={frame time (ms)},
+  xmin=230, xmax=680, ymin=25, ymax=65,
+  xtick={256,384,512,640},
+  tick label style={font=\scriptsize},
+  label style={font=\small},
+  legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west,
+                draw=black!30, fill=white, fill opacity=0.92, text opacity=1},
+  grid=major, grid style={black!12},
+  axis line style={black!60},
+]
+\addplot[black!70, thick, mark=*, mark size=1.5pt, error bars/.cd,
+         y dir=both, y explicit]
+  table[col sep=comma, x=eye_w, y=shipped_ms, y error=shipped_ci]
+  {../data/plot_cost.csv};
+\addlegendentry{shipped: lens + camera backdrop}
+\addplot[black!70, thick, dashed, mark=square*, mark size=1.4pt]
+  table[col sep=comma, x=eye_w, y=lens_only_ms] {../data/plot_cost.csv};
+\addlegendentry{lens, no backdrop}
+\addplot[red!70, thick, dotted, domain=230:680] {1000/30};
+\addlegendentry{33.3\,ms budget (30\,fps)}
+\end{axis}
+\end{tikzpicture}
+\end{document}

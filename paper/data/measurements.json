@@ -1,0 +1,437 @@
+{
+  "environment": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "python": "3.9.6",
+    "numpy": "2.0.2",
+    "cpu_count": 10,
+    "eye_size": "512x576",
+    "composite": "1024x576",
+    "target_fps": 30,
+    "bitrate_kbps": 2500,
+    "trials": 5,
+    "frames_per_trial": 50,
+    "interval": "mean +/- 95% CI of trial means (Student t, df=4)"
+  },
+  "pipeline": [
+    {
+      "eye": "256x288",
+      "eye_w": 256,
+      "eye_h": 288,
+      "lens": true,
+      "passthrough": true,
+      "pipeline_ms": {
+        "mean": 33.41,
+        "ci95": 0.36,
+        "sd": 0.29,
+        "min": 33.15,
+        "max": 33.75,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 29.93,
+        "ci95": 0.33,
+        "sd": 0.26,
+        "min": 29.63,
+        "max": 30.17,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "256x288",
+      "eye_w": 256,
+      "eye_h": 288,
+      "lens": true,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 34.86,
+        "ci95": 0.08,
+        "sd": 0.06,
+        "min": 34.75,
+        "max": 34.91,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 28.69,
+        "ci95": 0.06,
+        "sd": 0.05,
+        "min": 28.65,
+        "max": 28.78,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "256x288",
+      "eye_w": 256,
+      "eye_h": 288,
+      "lens": false,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 32.62,
+        "ci95": 0.11,
+        "sd": 0.09,
+        "min": 32.47,
+        "max": 32.69,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 30.66,
+        "ci95": 0.1,
+        "sd": 0.08,
+        "min": 30.59,
+        "max": 30.8,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "384x432",
+      "eye_w": 384,
+      "eye_h": 432,
+      "lens": true,
+      "passthrough": true,
+      "pipeline_ms": {
+        "mean": 38.56,
+        "ci95": 0.07,
+        "sd": 0.06,
+        "min": 38.51,
+        "max": 38.66,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 25.93,
+        "ci95": 0.05,
+        "sd": 0.04,
+        "min": 25.87,
+        "max": 25.97,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "384x432",
+      "eye_w": 384,
+      "eye_h": 432,
+      "lens": true,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 40.52,
+        "ci95": 0.08,
+        "sd": 0.07,
+        "min": 40.4,
+        "max": 40.57,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 24.68,
+        "ci95": 0.05,
+        "sd": 0.04,
+        "min": 24.65,
+        "max": 24.75,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "384x432",
+      "eye_w": 384,
+      "eye_h": 432,
+      "lens": false,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 35.67,
+        "ci95": 0.1,
+        "sd": 0.08,
+        "min": 35.55,
+        "max": 35.76,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 28.03,
+        "ci95": 0.08,
+        "sd": 0.06,
+        "min": 27.97,
+        "max": 28.13,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "512x576",
+      "eye_w": 512,
+      "eye_h": 576,
+      "lens": true,
+      "passthrough": true,
+      "pipeline_ms": {
+        "mean": 45.06,
+        "ci95": 0.06,
+        "sd": 0.05,
+        "min": 45.0,
+        "max": 45.12,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 22.19,
+        "ci95": 0.03,
+        "sd": 0.03,
+        "min": 22.16,
+        "max": 22.22,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "512x576",
+      "eye_w": 512,
+      "eye_h": 576,
+      "lens": true,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 48.96,
+        "ci95": 0.05,
+        "sd": 0.04,
+        "min": 48.91,
+        "max": 49.03,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 20.43,
+        "ci95": 0.02,
+        "sd": 0.02,
+        "min": 20.4,
+        "max": 20.44,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "512x576",
+      "eye_w": 512,
+      "eye_h": 576,
+      "lens": false,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 39.76,
+        "ci95": 0.08,
+        "sd": 0.07,
+        "min": 39.65,
+        "max": 39.83,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 25.15,
+        "ci95": 0.05,
+        "sd": 0.04,
+        "min": 25.1,
+        "max": 25.22,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "640x720",
+      "eye_w": 640,
+      "eye_h": 720,
+      "lens": true,
+      "passthrough": true,
+      "pipeline_ms": {
+        "mean": 53.44,
+        "ci95": 0.11,
+        "sd": 0.09,
+        "min": 53.38,
+        "max": 53.59,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 18.71,
+        "ci95": 0.04,
+        "sd": 0.03,
+        "min": 18.66,
+        "max": 18.73,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "640x720",
+      "eye_w": 640,
+      "eye_h": 720,
+      "lens": true,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 59.07,
+        "ci95": 0.12,
+        "sd": 0.1,
+        "min": 58.94,
+        "max": 59.19,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 16.93,
+        "ci95": 0.03,
+        "sd": 0.03,
+        "min": 16.9,
+        "max": 16.97,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    },
+    {
+      "eye": "640x720",
+      "eye_w": 640,
+      "eye_h": 720,
+      "lens": false,
+      "passthrough": false,
+      "pipeline_ms": {
+        "mean": 44.73,
+        "ci95": 0.13,
+        "sd": 0.1,
+        "min": 44.61,
+        "max": 44.83,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "fps": {
+        "mean": 22.36,
+        "ci95": 0.06,
+        "sd": 0.05,
+        "min": 22.31,
+        "max": 22.42,
+        "unit": "fps",
+        "n_trials": 5
+      }
+    }
+  ],
+  "encoder": {
+    "shipped_1024x576": {
+      "width": 1024,
+      "height": 576,
+      "bitrate_kbps": 2500,
+      "encode_ms": {
+        "mean": 1.34,
+        "ci95": 0.01,
+        "sd": 0.01,
+        "min": 1.33,
+        "max": 1.36,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "payload_mean_kb": 13.2,
+      "payload_max_kb": 310.3,
+      "payload_p95_kb": 7.2,
+      "frames": 750,
+      "implied_mbps_at_30fps": 3.23
+    },
+    "native_1280x720": {
+      "width": 1280,
+      "height": 720,
+      "bitrate_kbps": 2500,
+      "encode_ms": {
+        "mean": 1.88,
+        "ci95": 0.02,
+        "sd": 0.02,
+        "min": 1.87,
+        "max": 1.91,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "payload_mean_kb": 13.7,
+      "payload_max_kb": 339.7,
+      "payload_p95_kb": 8.4,
+      "frames": 750,
+      "implied_mbps_at_30fps": 3.37
+    }
+  },
+  "vio": {
+    "frame_ms": {
+      "mean": 47.0,
+      "ci95": 1.33,
+      "sd": 1.07,
+      "min": 45.09,
+      "max": 47.56,
+      "unit": "ms",
+      "n_trials": 5
+    },
+    "mean_inlier_ratio_pct": 15.6,
+    "frames": 50
+  },
+  "stages": {
+    "stages": {
+      "predict": {
+        "mean": 0.03,
+        "ci95": 0.0,
+        "sd": 0.0,
+        "min": 0.03,
+        "max": 0.03,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "render_left": {
+        "mean": 18.16,
+        "ci95": 0.06,
+        "sd": 0.05,
+        "min": 18.11,
+        "max": 18.22,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "render_right": {
+        "mean": 18.09,
+        "ci95": 0.06,
+        "sd": 0.05,
+        "min": 18.04,
+        "max": 18.16,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "warp": {
+        "mean": 8.99,
+        "ci95": 0.09,
+        "sd": 0.07,
+        "min": 8.92,
+        "max": 9.11,
+        "unit": "ms",
+        "n_trials": 5
+      },
+      "composite": {
+        "mean": 0.0,
+        "ci95": 0.0,
+        "sd": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "unit": "ms",
+        "n_trials": 5
+      }
+    },
+    "total_ms": {
+      "mean": 45.31,
+      "ci95": 0.18,
+      "sd": 0.14,
+      "min": 45.15,
+      "max": 45.46,
+      "unit": "ms",
+      "n_trials": 5
+    }
+  },
+  "app_loop_fps": {
+    "mean": 21.18,
+    "ci95": 0.02,
+    "sd": 0.01,
+    "min": 21.17,
+    "max": 21.19,
+    "unit": "fps",
+    "n_trials": 3
+  }
+}

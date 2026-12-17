@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.vrlink.phone.ProtocolTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T09:42:12" hostname="MAHANTHs-MacBook-Air.local" time="0.003">
+  <properties/>
+  <testcase name="testFrameHeaderEncoding" classname="com.vrlink.phone.ProtocolTest" time="0.0"/>
+  <testcase name="testImuBatchEncoding" classname="com.vrlink.phone.ProtocolTest" time="0.001"/>
+  <testcase name="testPoseEncoding" classname="com.vrlink.phone.ProtocolTest" time="0.001"/>
+  <testcase name="testHelloEncoding" classname="com.vrlink.phone.ProtocolTest" time="0.0"/>
+  <testcase name="testHeaderDecoding" classname="com.vrlink.phone.ProtocolTest" time="0.0"/>
+  <testcase name="testHeaderEncoding" classname="com.vrlink.phone.ProtocolTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,37 @@
+% Frame-loop pipeline. Compiled standalone to figures/fig_pipeline.pdf.
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=1.5mm]},
+  st/.style={draw=black!70, rounded corners=1pt, fill=blue!5, align=center,
+             minimum height=6mm, inner sep=2pt},
+  io/.style={st, fill=black!7},
+  note/.style={font=\scriptsize, text=black!60, align=center}
+]
+\node[io] (poll) {poll\\datagrams};
+\node[st, right=3.5mm of poll] (pose) {pose\\update};
+\node[st, right=3.5mm of pose] (pred) {predict\\$\tau_p$};
+\node[st, right=3.5mm of pred] (rl) {render\\left eye};
+\node[st, right=3.5mm of rl] (rr) {render\\right eye};
+\node[st, right=3.5mm of rr] (warp) {barrel\\warp};
+\node[st, right=3.5mm of warp] (comp) {side-by-side\\composite};
+\node[st, right=3.5mm of comp] (enc) {H.264\\encode};
+\node[io, right=3.5mm of enc] (frag) {fragment\\+ send};
+
+\foreach \a/\b in {poll/pose, pose/pred, pred/rl, rl/rr, rr/warp, warp/comp, comp/enc, enc/frag}
+  \draw[->] (\a) -- (\b);
+
+\node[note, below=2mm of pred] {$\tau_p = 1/f_{\text{target}} + \tau_{\text{encode}}$};
+\node[note, below=2mm of rr] {per eye: $W_e\times H_e$};
+\node[note, below=2mm of frag] {$\le 1200$\,B per datagram};
+
+\begin{scope}[on background layer]
+  \node[draw=black!35, dashed, rounded corners=2pt, fit=(pose)(pred)(rl)(rr)(warp)(comp)(enc),
+        inner sep=3.5pt, label={[font=\scriptsize\itshape, text=black!60]above:Mac frame loop (one thread)}] {};
+\end{scope}
+\end{tikzpicture}
+\end{document}

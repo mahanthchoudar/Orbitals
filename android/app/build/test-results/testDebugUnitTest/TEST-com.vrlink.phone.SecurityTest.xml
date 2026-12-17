@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.vrlink.phone.SecurityTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-17T09:42:12" hostname="MAHANTHs-MacBook-Air.local" time="0.012">
+  <properties/>
+  <testcase name="testHmacSHA256" classname="com.vrlink.phone.SecurityTest" time="0.011"/>
+  <testcase name="testReplayDetection" classname="com.vrlink.phone.SecurityTest" time="0.0"/>
+  <testcase name="testAuthTag" classname="com.vrlink.phone.SecurityTest" time="0.0"/>
+  <testcase name="testHKDFExpand" classname="com.vrlink.phone.SecurityTest" time="0.0"/>
+  <testcase name="testSealAndOpen" classname="com.vrlink.phone.SecurityTest" time="0.001"/>
+  <testcase name="testKeyDerivationMatchesPython" classname="com.vrlink.phone.SecurityTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

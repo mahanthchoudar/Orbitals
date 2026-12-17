@@ -1,0 +1,5 @@
+numpy>=1.23
+# Optional (install when you need the corresponding capability):
+#   av          -> H.264 decode/encode on the Mac without Blender
+#   mediapipe   -> real hand tracking from the phone camera stream
+#   pytest      -> run the test suite (dev only)

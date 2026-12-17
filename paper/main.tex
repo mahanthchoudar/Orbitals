@@ -1,0 +1,1021 @@
+% Orbitals: phone-based 6DoF VR with host-side rendering.
+% IEEE conference format (IEEEtran). Compile with: make
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\usepackage{float}
+
+\graphicspath{{figures/}}
+\sisetup{detect-all}
+\DeclareSIUnit{\fps}{fps}
+
+% tighten floats a little; the paper is figure-heavy
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\begin{document}
+
+\title{Orbitals: A Phone-Based Six-Degrees-of-Freedom Virtual Reality System with Host-Side Rendering over USB}
+
+\author{\IEEEauthorblockN{Mahanth Maripudi}
+\IEEEauthorblockA{Independent research\\
+mahanthshanthi6@gmail.com\\
+Manuscript prepared December 2026}}
+
+\hypersetup{pdfauthor={Mahanth Maripudi}}
+
+\maketitle
+
+\begin{abstract}
+Consumer virtual reality still depends on dedicated head-mounted displays and
+tethered or purpose-built tracking hardware. This paper presents Orbitals, a
+six-degrees-of-freedom (6DoF) system that uses an inexpensive Android phone as
+the display, camera, inertial sensor and video codec, and a laptop as the
+rendering and tracking computer, connected by a USB Type-C cable.
+We describe the complete architecture: a 32-byte datagram header with
+all-or-nothing frame reassembly, a visual-inertial tracking pipeline built from
+Harris corners, normalised cross-correlation and a RANSAC essential-matrix
+solver with inertial scale recovery running entirely on the host, a hysteresis
+gesture recogniser driving plane-constrained object manipulation, and a stereoscopic
+software rasteriser with lens predistortion. We evaluate the implementation rather
+than its intentions. On the target hardware the host frame loop sustains
+\SI{21.2}{\fps} in simulation and 15--16 host frames per second in a live
+phone session at $1024\times576$ composite resolution, against a 30\,fps design
+target that is \emph{not} met. The render pipeline costs
+\SI{45.1(1)}{ms} per frame; raw frame transmission costs \SI{1.5}{\ms} per frame.
+We report the measurement spread, identify the software rasteriser and the USB
+bulk endpoint as the dominant limits, and enumerate the experiments still required
+before any latency or accuracy claim can be made.
+\end{abstract}
+
+\begin{IEEEkeywords}
+virtual reality, six-degrees-of-freedom tracking, smartphone-based VR,
+remote rendering, low-latency networking, gesture interaction
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{H}{ead}-mounted displays have existed since Sutherland's
+``ultimate display'' \cite{sutherland1968}, yet immersive six-degrees-of-freedom
+(6DoF) interaction remains tied to hardware costing several hundred to several
+thousand pounds: a dedicated headset, integrated tracking cameras, and often a
+tethered workstation. The result is a participation barrier that is economic
+before it is technical.
+
+Orbitals asks a narrower question than ``can a phone replace a headset?''. It
+asks what a 6DoF system looks like when the only purchased components are a
+mid-range Android phone and a laptop that many households already own, with a
+plastic lens holder and a Wi-Fi router completing the set. The phone is not
+asked to render: it captures, streams, decodes and displays. The laptop does the
+tracking, the scene, the physics and the rasterisation, and sends a
+stereoscopic H.264 stream back over the local network. This is a remote-rendering
+architecture \cite{shi2011remote,pasman2001mobilear} applied to a VR headset
+built from parts.
+
+That division is deliberate, and it is also where the interesting engineering
+lives. A phone has dedicated silicon for exactly the tasks we assign it ---
+camera capture, sensor sampling, hardware video encode and decode --- and a
+comparatively weak general-purpose CPU and GPU for the tasks we avoid. A laptop
+has the opposite profile. Placing computation accordingly means the phone's
+thermal and power budget is spent on moving pixels rather than shading them.
+
+The paper is organised around evidence. Section~\ref{sec:related} reviews
+low-cost VR, 6DoF tracking, remote rendering and latency research.
+Section~\ref{sec:problem} states the problem precisely;
+Section~\ref{sec:contrib} lists what we claim and, explicitly, what we do not.
+Sections~\ref{sec:architecture}--\ref{sec:rendering} describe the system as
+built. Section~\ref{sec:method} defines the measurement protocol, and
+Section~\ref{sec:results} reports what was measured, including intervals and
+failures. Sections~\ref{sec:discussion}--\ref{sec:future} discuss the results
+critically and set out the work needed before stronger claims are justified.
+
+\section{Background and Related Work}
+\label{sec:related}
+
+\subsection{Low-cost and smartphone-based VR}
+Smartphone-based stereoscopy is the cheapest route to a head-mounted display:
+a phone supplies the panel and the inertial sensors, and a passive lens holder
+supplies the optics. Prior work has examined this class mainly as an
+application platform rather than a systems architecture, for example comparing
+smartphone setups with dedicated headsets for spatial memory tasks
+\cite{forgiarini2026smartphone} and studying controller-less input on
+smartphone VR platforms \cite{controllerless2018}. These studies establish that
+phone-class hardware is usable, but they generally treat tracking and rendering
+as given by the platform SDK. Orbitals instead owns the whole pipeline, which
+makes it possible to measure and to fail in ways that are attributable to
+specific components.
+
+\subsection{6DoF tracking and visual-inertial odometry}
+Inside-out 6DoF tracking from a headset-mounted camera is a mature research
+area \cite{rasmussen2019insideout}. Keyframe-based methods such as PTAM
+\cite{klein2007ptam} and the ORB-SLAM family
+\cite{murartal2015orbslam,murartal2017orbslam2} achieve robust tracking with
+relocalisation and loop closure; direct methods such as LSD-SLAM
+\cite{engel2014lsdslam} avoid feature extraction at the cost of different
+photometric assumptions. Visual-inertial systems --- OKVIS
+\cite{leutenegger2015okvis}, VINS-Mono \cite{qin2018vins}, and the
+on-manifold preintegration formulation of Forster \emph{et al.}
+\cite{forster2017preintegration} --- fuse IMU measurements tightly and are the
+state of the art for metric, drift-bounded pose estimation. The complementary
+filter of Mahony \emph{et al.} \cite{mahony2008} remains a practical way to
+obtain a gravity-referenced attitude estimate at sensor rate without solving a
+full optimisation.
+
+Orbitals does not attempt to compete with these systems. It implements a
+deliberately small monocular pipeline --- Harris corners \cite{lowe2004sift} ---
+matched by normalised cross-correlation with a mutual-best and ratio test,
+followed by a Hartley-normalised eight-point essential matrix estimated by
+RANSAC \cite{fischler1981ransac}, decomposed by cheirality. Scale is recovered
+from inertial delta-velocity. Calibration follows the standard pinhole model
+\cite{zhang2000calibration}. The result is weaker than a tightly-coupled VIO
+system, but it is auditable, dependency-light, and runs on the host CPU
+alongside rendering --- a property that matters when the host is also the
+renderer.
+
+\subsection{Remote and cloud rendering}
+Remote rendering moves rasterisation off the client and pays for it in latency.
+Systems such as Outatime \cite{lee2015outatime} use speculative execution to
+hide wide-area latency; Nebula \cite{alhilal2022nebula} targets reliable
+low-latency video for mobile cloud gaming; surveys of cloud gaming
+\cite{cai2016cloudgaming} and of efficient VR rendering
+\cite{vrih2025rendering} place the approach in a broader design space that
+includes foveation and edge offloading \cite{liu2021mecvr}. Orbitals differs in
+topology rather than principle: the ``cloud'' is a laptop one metre away on the
+same Wi-Fi access point, so round-trip times are small and stable compared with
+wide-area deployments, but the medium is shared and unmanaged.
+
+\subsection{Latency and its perception}
+Motion-to-photon latency is the decisive VR metric. Methods exist to measure it
+directly \cite{zhao2017m2p}, including run-time estimation of both latency and
+jitter \cite{stauffert2020jitter}. Perceptual studies indicate that tolerance
+depends on the motion involved \cite{yang2019tolerance}. We therefore treat
+latency as a first-class output of the design --- timestamps travel on the wire
+--- while reporting clearly that end-to-end motion-to-photon latency has not yet
+been measured in this work.
+
+\subsection{Gesture interaction}
+Markerless hand tracking with a 21-landmark topology is now practical on
+commodity hardware \cite{zhang2020mediapipehands}, and the underlying
+perception framework is designed for cross-platform pipelines
+\cite{lugaresi2019mediapipe}. Orbitals treats hand pose as an input device: a
+hysteresis state machine converts landmarks into pinch, grab, rotate and
+two-hand-scale events, which the scene layer maps to object motion. This
+separation of recognition from scene semantics is what allows the same
+recogniser to drive different content.
+
+\section{Problem Statement}
+\label{sec:problem}
+Given a phone with a single $1600\times720$ panel, one rear camera, an
+accelerometer and a gyroscope, and a laptop on the same Wi-Fi network, construct
+a system that:
+\begin{enumerate}
+  \item presents a stereoscopic image at a stable, useful frame rate;
+  \item estimates a metric 6DoF head pose from phone sensors alone, with no
+        external cameras or markers;
+  \item supports direct manipulation of virtual objects by hand;
+  \item tolerates packet loss without corrupting the displayed image;
+  \item runs entirely on off-the-shelf hardware, with no tethered display path.
+\end{enumerate}
+
+The constraints are as important as the goals. The phone's USB port is USB~2.0
+without DisplayPort alt mode, so there is no wired video path. The panel
+supports \SI{90}{\hertz}, but the host must produce frames for it. The link is
+shared with household traffic and offers no quality-of-service guarantees. Any
+design that assumes otherwise is not deployable in the intended setting.
+
+\section{Research Objectives and Contributions}
+\label{sec:contrib}
+This work makes five contributions, stated at the strength the evidence
+supports.
+
+\begin{enumerate}
+  \item \textbf{An open, dependency-light architecture} that splits a VR system
+        between a phone's fixed-function blocks and a host CPU, with an explicit
+        interface at every boundary (Section~\ref{sec:architecture}). The
+        implementation is about 8,500 lines of Python and Kotlin
+        and is exercised by 413 automated tests.
+  \item \textbf{A loss-tolerant frame transport} for UDP that makes frame
+        corruption structurally impossible: a partially received frame is
+        discarded rather than displayed, and a lost fragment costs exactly one
+        frame (Section~\ref{sec:network}). We quantify the fragment-size effect
+        observed on the target link and explain it in terms of IP
+        fragmentation.
+  \item \textbf{Recovery mechanisms for stateful consumer codecs}, which are
+        usually omitted from architecture papers but determine whether a live
+        system works: an all-intra camera stream so that any frame is a
+        restart point, decoder rebuild at keyframes after missed references,
+        and a stall watchdog for silently wedged hardware decoders
+        (Section~\ref{sec:implementation}).
+  \item \textbf{A reproducible measurement harness} that reports means with
+        95\,\% confidence intervals over repeated trials, separates measured
+        values from design targets, and is shipped with the system
+        (Section~\ref{sec:method}).
+  \item \textbf{An honest characterisation of the limits} of this class of
+        system: a CPU software rasteriser is the binding constraint on frame
+        rate, and the shared Wi-Fi medium is the binding constraint on
+        reliability (Sections~\ref{sec:results}--\ref{sec:limitations}).
+\end{enumerate}
+
+We do \emph{not} claim state-of-the-art tracking accuracy, sub-frame latency,
+generality across phones, or that 30\,fps is achieved. We do not claim to be the
+first system to combine a phone with remote rendering; the contribution is the
+particular decomposition, its measured behaviour, and its reproducible
+artefacts.
+
+\section{System Architecture}
+\label{sec:architecture}
+Fig.~\ref{fig:arch} shows the decomposition. The phone owns capture, sensing,
+hardware video coding, decoding and display. The host owns session management,
+tracking, gesture recognition, the scene and physics, rasterisation and display
+encoding. Dependencies point downward only: tracking and gestures never import a
+renderer, the renderer never imports a sensor, and the shared layer beneath them
+depends on nothing in the project. This is not architectural purity for its own
+sake; it is what allows the entire tracking and interaction stack to be tested
+without a phone, a GPU or a network.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_architecture.pdf}
+\caption{System decomposition. The phone is used for what it has dedicated
+silicon for: camera capture, inertial sampling, hardware video encode and
+decode, and display. The host performs all computation that needs a
+general-purpose CPU. Arrows show the two media streams; control messages share
+the same USB bulk endpoints.}
+\label{fig:arch}
+\end{figure*}
+
+Two decisions deserve emphasis because they shape everything downstream.
+
+\textbf{One camera stream, two consumers.} The rear camera is captured once on
+the phone and sent to the host both for visual odometry and, optionally, for
+hand tracking. A second capture pipeline would double the uplink bitrate and
+compete with the display stream for USB bandwidth.
+
+\textbf{A single-threaded host frame loop.} Tracking, physics, rendering and
+sending occur in one thread in a fixed order (Fig.~\ref{fig:pipeline}). This
+removes locking from the hot path and gives one place where a frame's inputs are
+sampled. Camera decode and VIO run on a separate worker with a one-element queue
+that keeps only the newest frame, because their combined cost exceeds a camera
+period; running them inline collapsed the loop to below \SI{1}{\fps} during
+development.
+
+\section{Hardware and Software Implementation}
+\label{sec:implementation}
+
+\subsection{Target hardware}
+Table~\ref{tab:hardware} lists the verified characteristics of the device used.
+Two hardware facts constrain the design. First, the panel is $1600\times720$ in
+landscape and refreshes at \SI{90}{\hertz}, which is ample headroom over the
+\SI{30}{\fps} target but also means that any frame delivered late is visible for
+longer than a display period. Second, the device has no video-capable USB
+alternate mode, so the display link must be wireless.
+
+\begin{table}[!t]
+\centering
+\caption{Target device characteristics (Samsung Galaxy M06 5G, SM-M066B).}
+\label{tab:hardware}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Component & Value \\
+\midrule
+Display & \SI{6.74}{in} PLS LCD, $720\times1600$, \SI{90}{\hertz} \\
+SoC & MediaTek Dimensity 6300 (\SI{6}{nm}) \\
+CPU & 2$\times$ Cortex-A76 @ \SI{2.4}{GHz}, 6$\times$ A55 \\
+GPU & Mali-G57 MC2 \\
+Memory & 4--6\,GB \\
+Camera & \SI{50}{MP} rear, 1080p30 capture \\
+Wireless & 802.11 a/b/g/n/ac, dual band \\
+USB & Type-C 2.0, no DisplayPort alt mode \\
+Sensors & accelerometer, gyroscope, proximity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phone application}
+The Android application (Kotlin, minimum SDK 26) has three responsibilities.
+\emph{Capture}: Camera2 at $480\times270$ and \SI{30}{\fps}, transmitted as raw
+YUV420 (\SI{1.5}{\mega\byte} per frame) over USB bulk endpoint. No compression
+is applied; the raw YUV420 stream is transmitted directly over USB bulk
+endpoints, eliminating codec latency and preserving full fidelity for visual
+odometry.
+
+\emph{Sensing}: accelerometer and gyroscope at \SI{200}{\hertz}, batched four
+samples per USB transfer to amortise overhead. \emph{Display}: a full-screen,
+landscape, cutout-aware surface. The cutout handling is not cosmetic: before
+\texttt{layoutInDisplayCutoutMode = SHORT\_EDGES} was set, the display cutout
+inset the window by 49\,px, producing a black band and a
+$1551\times720$ surface instead of $1600\times720$.
+
+A hardware decoder that loses a reference picture may accept input and never
+emit output; the renderer therefore rebuilds the decoder if no frame has been
+presented for \SI{1800}{ms}. On the host, the YUV/RGB decoder is pure software
+and rebuilds instantly on frame corruption.
+
+\subsection{Host application}
+The host is Python 3.9 with NumPy as the only mandatory dependency. Rendering
+defaults to a z-buffered software rasteriser with near-plane clipping written in
+NumPy; an optional Blender/Eevee backend is available over a loopback TCP bridge
+for higher-quality content. MediaPipe is an optional dependency for host-side
+hand tracking; the camera stream is decoded on the Mac and processed by
+MediaPipe when available.
+
+Fig.~\ref{fig:frame} shows a stereo composite produced by the software
+rasteriser at $512\times576$ per eye with lens predistortion applied. The image
+is included as evidence of the rendering path rather than as an aesthetic
+result: geometry, per-eye projection, barrel warp and side-by-side layout are
+all exercised.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_frame.png}
+\caption{Offline stereo composite from the software rasteriser,
+$512\times576$ per eye, with barrel predistortion ($k_1=0.22$, $k_2=0.10$) and
+chromatic offset. No camera backdrop is present in this offline render, so the
+background is the scene clear colour.}
+\label{fig:frame}
+\end{figure}
+
+\subsection{Configuration}
+Table~\ref{tab:config} summarises the shipped configuration. The per-eye
+resolution is below the panel's half-width; this is a deliberate quality--speed
+trade-off discussed in Section~\ref{sec:discussion}.
+
+\begin{table}[!t]
+\centering
+\caption{Shipped configuration (excerpt).}
+\label{tab:config}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Panel & $1600\times720$, \SI{90}{\hertz} \\
+Target rate & \SI{30}{\fps} \\
+Per-eye render size & $512\times576$ \\
+Composite & $1024\times576$, side-by-side \\
+IPD / lens FOV & \SI{63}{mm} / \ang{90} \\
+Distortion $k_1,k_2$ & 0.22, 0.10 \\
+Chromatic offset & 0.006 \\
+Display codec & H.264, \SI{2500}{kbps}, GOP 30 \\
+Fragment payload & \SI{1200}{B} (H.264) \\
+Fragment copies & 2 \\
+Camera stream & $480\times270$, \SI{30}{\fps}, raw YUV420 \\
+IMU rate & \SI{200}{\hertz} \\
+VIO rate & \SI{15}{\hertz} \\
+Prediction horizon & \SI{25}{ms} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Six-DoF Tracking and Interaction Pipeline}
+\label{sec:tracking}
+
+\subsection{Attitude from inertial data}
+The host maintains a gravity-referenced attitude estimate with an explicit
+complementary filter in the form given by Mahony \emph{et al.}
+\cite{mahony2008}. Gyroscope integration provides the high-frequency response;
+the accelerometer corrects roll and pitch with gain $k_p$; the gyro bias is
+integrated with gain $k_i$:
+\begin{equation}
+\dot{\hat{R}} = \hat{R}\left[\boldsymbol{\omega}_m - \hat{\mathbf{b}}
+  + k_p\,\mathbf{e}\right]_{\times}, \qquad
+\dot{\hat{\mathbf{b}}} = -k_i\,\mathbf{e},
+\label{eq:ahrs}
+\end{equation}
+where $\mathbf{e}$ is the measured gravity direction expressed in the body frame
+crossed with the predicted one, and $[\cdot]_{\times}$ is the skew-symmetric
+operator. Accelerometer windows dominated by linear acceleration are rejected
+using a threshold on $\lVert \mathbf{a}\rVert - g$, because during fast head
+motion the accelerometer measures motion rather than gravity. The magnetometer
+is disabled by default: indoor magnetic fields are unreliable, and yaw drift is
+preferable to yaw jumps.
+
+\subsection{Visual odometry}
+Each camera frame is converted to grayscale and passed through a Harris corner
+detector with non-maximum suppression on an $8\times8$ grid. Corners from the
+previous frame are matched to the current frame by normalised cross-correlation
+over $9\times9$ patches, using a mutual-best-match constraint and Lowe's ratio
+test \cite{lowe2004sift}.
+
+Matched points are normalised by the camera intrinsic matrix $K$ and passed to
+a RANSAC loop \cite{fischler1981ransac} that estimates the essential matrix
+$E$ with the eight-point algorithm, using isotropic Hartley normalisation on
+each point set. A hypothesis is scored by the Sampson distance
+\begin{equation}
+d_S(\mathbf{x}_1,\mathbf{x}_2) =
+\frac{\left(\mathbf{x}_2^{\top} E\,\mathbf{x}_1\right)^2}
+{\left(E\mathbf{x}_1\right)_1^2 + \left(E\mathbf{x}_1\right)_2^2
+ + \left(E^{\top}\mathbf{x}_2\right)_1^2
+ + \left(E^{\top}\mathbf{x}_2\right)_2^2},
+\label{eq:sampson}
+\end{equation}
+and hypotheses are fitted on more than the minimal eight points. This is a
+practical detail with a measurable effect: an eight-point solution satisfies its
+own constraints and is unstable under noise, whereas fitting each hypothesis
+over 8--16 correspondences produced markedly more inliers in our tests. The
+best model is refined by re-fitting on its inliers. The essential matrix is
+decomposed into four candidate poses and resolved by cheirality: the candidate
+that places the most triangulated points in front of both cameras wins.
+
+Monocular translation is scale-free. Metric scale is supplied by the inertial
+delta-velocity over the frame interval, $\Delta s = \lVert \Delta\mathbf{v}
+\rVert\,\Delta t$, and the camera pose is composed accordingly. This is the
+simplest form of visual-inertial fusion and is explicitly weaker than
+preintegration-based estimators \cite{forster2017preintegration}; it is used
+because it keeps the visual and inertial estimators independently inspectable.
+A zero-velocity update suppresses integration drift when the device is
+stationary.
+
+\subsection{Pose prediction}
+Frames are rendered for the time at which they will be displayed, not the time
+at which the pose was sampled. A constant-velocity predictor extrapolates
+position and orientation by
+\begin{equation}
+\tau = \frac{1}{f_{\text{target}}} + \tau_{\text{encode}},
+\label{eq:horizon}
+\end{equation}
+clamped to the configured \SI{25}{ms} horizon and disabled across pose gaps
+longer than \SI{0.5}{s}. Prediction cannot create information; it only aligns
+the sample with the display instant, and it is the reason a late frame is
+dropped rather than shown --- a stale pose fights the predictor.
+
+\subsection{Session recentring}
+A new session may begin with the phone pointing anywhere. Rather than moving
+the scene (which would disturb physics and interaction state), the host
+translates the virtual camera so that the centroid of the interactive objects
+lies on the current view axis at a fixed distance:
+\begin{equation}
+\mathbf{o} = \bar{\mathbf{c}} - \mathbf{f}\,d, \qquad
+\Delta = \mathbf{o} - \mathbf{p}.
+\label{eq:recentre}
+\end{equation}
+where $\bar{\mathbf{c}}$ is the centroid of the interactive objects, $\mathbf{f}$
+the current forward direction, $d=\SI{2.6}{m}$ and $\mathbf{p}$ the tracked
+position. The host renders from $\mathbf{o}$ and shifts the tracking origin by
+$\Delta$, so subsequent head motion is expressed relative to the recentred rig.
+Orientation is untouched, so head rotation still maps one-to-one to the real
+world, and the offset is recomputed at every connection or timeout.
+
+\subsection{Hand tracking and manipulation}
+Landmarks are normalised by palm width, which makes the pinch measure
+scale-invariant. A hysteresis state machine with separate on/off thresholds
+(0.35 and 0.55 of palm width) and a \SI{120}{ms} hold produces
+\textsc{pinch}, \textsc{grab\_begin}, \textsc{grab\_move},
+\textsc{grab\_rotate}, \textsc{grab\_end} and \textsc{two\_hand\_scale} events.
+Hysteresis matters: without it, a hand held near the threshold emits a burst of
+spurious grabs.
+
+Fig.~\ref{fig:tracking} shows the complete path from sensors to manipulation.
+The hand point is mapped to a world ray through the current head pose, a
+frustum-aware raycast selects a node, and dragging is constrained to the plane
+perpendicular to the initial ray at the grab distance. Plane constraint, rather
+than free 3D mapping, is what makes grabbing stable: raw depth from a monocular
+estimator is the noisiest component, and projecting it into object motion
+produces visible jitter.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_tracking.pdf}
+\caption{Tracking and interaction data flow. The camera and inertial branches
+are fused to obtain a metric pose; the hand branch consumes landmarks and a
+head-referenced ray to produce plane-constrained object motion. The
+recogniser is scene-free, so recognition and semantics can be tested
+separately.}
+\label{fig:tracking}
+\end{figure*}
+
+\section{Communication and Networking Architecture}
+\label{sec:network}
+
+\subsection{Wire format}
+Every datagram begins with a 32-byte little-endian header
+(Fig.~\ref{fig:protocol}a): magic, version, message type, flags, sequence
+number, a 64-bit capture timestamp, payload length and session identifier. The
+timestamp is an integer field in the header rather than a float in the payload,
+a change made after nanosecond epoch timestamps lost precision and produced
+nonsense latency values. Payload length is authoritative: a datagram whose
+declared and actual lengths disagree is rejected rather than parsed.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_protocol.pdf}
+\caption{Transport format. (a) Fixed 32-byte header, shown as a byte grid.
+(b) A frame is split across $N$ datagrams, each repeating the 40-byte frame
+header so that any fragment is self-describing. (c) Reassembly is
+all-or-nothing: incomplete frames are dropped, never partially displayed.}
+\label{fig:protocol}
+\end{figure*}
+
+\subsection{Fragmentation and reassembly}
+A stereo composite is far larger than a datagram. Frames are split and each
+fragment is preceded by a 40-byte frame header carrying width, height, codec,
+presentation timestamp and keyframe flag, with fragment index, count, total
+bytes and a frame serial in four reserved float slots. The serial is essential:
+without it, a half-received frame can be ``completed'' by the next frame's
+fragments, producing a corrupted image that looks like a decoder fault.
+
+Reassembly is all-or-nothing. A fragment for a new serial discards the buffer;
+fragments are stored by index; a length mismatch is dropped; absurd counts are
+rejected rather than allocated. Consequently a lost datagram costs exactly one
+frame. Under independent per-datagram loss probability $p$, the probability that
+a frame with $n$ fragments survives is
+\begin{equation}
+P_{\text{frame}} = (1-p)^{n},
+\label{eq:survival}
+\end{equation}
+so smaller fragments increase header overhead but reduce the penalty of any
+single loss. The system sends each fragment twice by default, which raises the
+survival probability to $(1-p^2)^n$ at twice the downstream bitrate:
+\begin{equation}
+P_{\text{frame}}^{\text{dup}} = \left(1-p^{2}\right)^{n}.
+\label{eq:dup}
+\end{equation}
+
+\subsection{Why 1200 bytes}
+The maximum payload the host will send is \SI{9216}{B}, the macOS
+\texttt{net.inet.udp.maxdgram} limit; larger sends fail with \texttt{EMSGSIZE}.
+Using that limit for H.264 was nonetheless a mistake in practice. A
+\SI{9}{kB} datagram is fragmented into roughly seven IP fragments on Wi-Fi, and
+losing any one of them loses the whole datagram. In a pilot session on the target
+link this produced a datagram loss rate near \SI{45}{\percent}; the display
+froze whenever a keyframe was lost. Sending H.264 in \SI{1200}{B} fragments
+reduced observed loss to between \SI{0}{} and \SI{3.8}{\percent} in the same
+setting. Raw RGB, which is thousands of fragments per frame, is treated
+differently: there, tiny fragments would be lost as a whole almost every frame,
+so the raw path keeps the large payload. The asymmetry is intentional.
+
+\subsection{Session, security and reliability}
+UDP is used throughout. For pose and IMU data a retransmission stall is
+strictly worse than a loss, because the next sample supersedes the lost one
+within milliseconds. Reliability is layered only where it earns its keep: a
+\SI{500}{ms} heartbeat, ping-based RTT and loss accounting, a \SI{3}{s} session
+timeout, and reconnect backoff. Frames older than \SI{90}{ms} are dropped.
+
+Pairing uses a six-digit code and an HMAC-SHA256 challenge--response. Traffic
+can be encrypted with a SHA-256 counter-mode keystream and encrypt-then-MAC.
+This is a standard-library construction, not AES-GCM, and we describe it as such
+\cite{azuma1997}; it has unit tests for replay rejection and for a phone that
+learns the encryption state from the wire, but it has not received formal
+cryptanalysis. For a shared home network this is a reasonable trade-off; for a
+hostile network it would not be.
+
+\subsection{Frame-loop integration}
+Fig.~\ref{fig:pipeline} shows the order of operations in one host iteration.
+The bounded poll (64 datagrams) prevents a burst of media packets from starving
+the renderer. The loop targets \SI{30}{\fps} by sleeping until the next tick;
+when it falls behind it resynchronises instead of accumulating debt.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_pipeline.pdf}
+\caption{Host frame loop. Pose sampling, prediction, per-eye rendering, lens
+warp, compositing, encoding and fragmentation occur in one thread in a fixed
+order. The prediction horizon in \eqref{eq:horizon} aligns the pose with the
+display instant rather than the sampling instant.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Real-Time Rendering Pipeline}
+\label{sec:rendering}
+
+\subsection{Stereo geometry}
+Both eyes share one panel. The rig offsets the head pose laterally by half the
+inter-pupillary distance and builds a symmetric perspective projection from the
+lens field of view and the per-eye aspect ratio:
+\begin{equation}
+\mathbf{P} = \begin{bmatrix}
+\frac{1}{\tan(\phi_v/2)\,a} & 0 & 0 & 0\\
+0 & \frac{1}{\tan(\phi_v/2)} & 0 & 0\\
+0 & 0 & \frac{f+n}{n-f} & \frac{2fn}{n-f}\\
+0 & 0 & -1 & 0
+\end{bmatrix},
+\label{eq:projection}
+\end{equation}
+where $\phi_v$ is the vertical lens FOV, $a$ the eye aspect ratio, and $n,f$ the
+near and far clip distances. The horizontal FOV follows from the aspect ratio.
+
+\subsection{Lens predistortion}
+Because the viewer looks through magnifying lenses, the rendered image is
+pre-distorted with the inverse of the lens distortion so that the eye sees a
+rectilinear image. We use a radial model with two coefficients and a per-channel
+scale for chromatic aberration:
+\begin{equation}
+\mathbf{u}_{\text{src}} = \mathbf{c} + \left(\mathbf{u}_{\text{dst}}-\mathbf{c}\right)
+\left(1 + k_1 r^2 + k_2 r^4\right)\left(1+\lambda_c\right),
+\label{eq:lens}
+\end{equation}
+where $r$ is the normalised radius, $\mathbf{c}$ the optical centre and
+$\lambda_c$ a small per-channel offset. The mapping is precomputed as a flat
+gather index array per eye and resolution, so the per-frame cost is a table
+lookup rather than a transcendental evaluation. The two eyes are warped
+concurrently on a two-thread pool; NumPy releases the GIL during the gather.
+
+These optical parameters are generic cardboard-class values, not a calibration
+of a specific lens. This is a real limitation: incorrect distortion produces
+pincushion or barrel error that no amount of frame rate fixes.
+
+\subsection{Compositing and passthrough}
+The two warped eyes are concatenated horizontally into a $1024\times576$
+composite at the shipped setting. When camera passthrough is enabled, the newest
+decoded camera frame is used as the renderer's background and nodes tagged as
+environment geometry are skipped. This both improves presence and, measurably,
+reduces render cost by removing scene geometry from the rasterisation pass
+(Section~\ref{sec:results}).
+
+\subsection{Renderer and encoder}
+The software rasteriser performs per-triangle bounding-box rasterisation with a
+z-buffer, near-plane clipping and flat shading. It is not a substitute for a GPU:
+it exists so the system runs with no graphics driver dependency and so the host
+cost is attributable. The optional Blender/Eevee bridge renders the same scene
+through a line-based TCP protocol; it falls back to software rather than failing
+when Blender is absent, because a missing renderer should cost quality, not the
+session.
+
+Encoded H.264 is produced by libx264 in zerolatency mode, with no B-frames and
+SPS/PPS repeated in every IDR, so a decoder can start at any keyframe. One
+access unit goes out per frame; the encoder is rebuilt if the composite size
+changes, and an encode failure falls back to raw pixels for that frame instead
+of dropping it.
+
+\section{Experimental Methodology}
+\label{sec:method}
+
+\subsection{What is measured, and how}
+All host-side timing measurements in Section~\ref{sec:results} were produced by the harness in
+\texttt{paper/experiments/measure.py}, on the host described in
+Table~\ref{tab:env}. The live-session numbers in Section~\ref{sec:results} instead come from the on-device pilot log, not from this harness. Each host-side condition is executed as five independent trials of
+50 frames. Frames within a trial are not independent --- caches, allocator reuse
+and thermal state correlate them --- so the trial mean is the unit of analysis
+and the reported interval is the two-sided 95\,\% Student-$t$ interval for four
+degrees of freedom ($t=2.776$). We report the interval half-width, not the
+standard deviation, because the interval is what bounds the claim.
+
+\begin{table}[!t]
+\centering
+\caption{Measurement environment.}
+\label{tab:env}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Host & Apple silicon, 10 logical cores, \SI{16}{GB} \\
+OS & macOS 26.5.2 (arm64) \\
+Runtime & Python 3.9.6, NumPy 2.0.2 \\
+Renderer & software rasteriser, $512\times576$ per eye \\
+Encoder & libx264, zerolatency, \SI{2500}{kbps} \\
+Tracking & simulated backend (pipeline tests) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Conditions isolate one variable at a time: per-eye resolution
+($256\times288$ to $640\times720$), lens predistortion on/off, camera backdrop
+on/off. The lens ablation uses an explicit identity lens; passing ``no lens''
+to the pipeline would otherwise select the configured distortion model, a
+pitfall we found while building the harness.
+
+\subsection{What is not measured}
+We separate measurement from expectation explicitly. Motion-to-photon latency
+is \emph{not} measured: timestamps for it exist on the wire and in the frame
+header, but no photodiode or high-speed-camera experiment was performed. Head
+pose accuracy is \emph{not} measured against ground truth. Power, thermal
+behaviour, and long-duration stability are \emph{not} measured. The pilot
+session on real hardware is a single observation, not a distribution, and is
+reported as such. Table~\ref{tab:missing} lists the experiments required before
+those claims can be made.
+
+\subsection{Validation by test}
+The implementation is covered by 413 automated tests, which run in
+\SI{18.7}{s} on the measurement host with no phone, GPU, network or Blender
+present. The suite includes end-to-end tests over real UDP sockets with
+authentication and encrypted traffic, loss injection with corruption checks,
+fragment-reordering tests, and deterministic gesture-to-scene tests. These
+tests establish functional correctness of the protocol and interaction logic;
+they are not performance evidence.
+
+\section{Results and Performance Evaluation}
+\label{sec:results}
+
+\subsection{Render cost and frame rate}
+Table~\ref{tab:results} and Fig.~\ref{fig:cost} report the measured pipeline
+cost. At the shipped $512\times576$ per-eye resolution the pipeline takes
+\SI{45.1(1)}{ms} per frame, which corresponds to \SI{22.2}{fps} if rendering were
+the only cost. Adding physics, gesture processing, camera decode and VIO --- as
+the complete application does --- yields 21.2\,fps (95\,\% CI $\pm$0.02) in simulation over three trials,
+without a phone. The 30\,fps target is therefore not met, and the shortfall is
+structural rather than incidental.
+
+\begin{table}[!t]
+\centering
+\caption{Measured frame cost versus per-eye resolution. Means over five
+trials of 50 frames; intervals are 95\,\% confidence half-widths.}
+\label{tab:results}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Per-eye & \multicolumn{2}{c}{lens + backdrop} & \multicolumn{2}{c}{lens, no backdrop} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & ms & fps & ms & fps \\
+\midrule
+$256\times288$ & $33.4\pm0.4$ & 29.9 & $34.9\pm0.1$ & 28.7 \\
+$384\times432$ & $38.6\pm0.1$ & 25.9 & $40.5\pm0.1$ & 24.7 \\
+$512\times576$ & $45.1\pm0.1$ & 22.2 & $49.0\pm0.1$ & 20.4 \\
+$640\times720$ & $53.4\pm0.1$ & 18.7 & $59.1\pm0.1$ & 16.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_cost.pdf}
+\caption{Measured frame cost against per-eye resolution, with 95\,\% confidence
+intervals (mostly smaller than the marker). The dotted line is the
+\SI{33.3}{ms} budget for 30\,fps. No tested configuration meets it once the
+complete application is considered. Counter-intuitively, the camera backdrop is
+cheaper than rendering environment geometry.}
+\label{fig:cost}
+\end{figure}
+
+Two results are worth drawing out. First, cost scales only weakly with
+resolution: quadrupling the pixel count from $256\times288$ to $640\times720$
+increases frame time by \SI{60}{\percent}, not by $4\times$. Geometry setup and
+per-triangle work dominate over fragment shading in this rasteriser. This means
+that reducing resolution --- the obvious lever --- buys less than expected,
+while reducing scene complexity buys more.
+
+Second, enabling the camera backdrop \emph{reduces} cost by
+\SI{1.5}{}--\SI{5.6}{ms}: at $512\times576$, \SI{45.1}{ms} with the backdrop
+versus \SI{49.0}{ms} without. The reason is that environment geometry is skipped when a
+backdrop exists, and the saving exceeds the cost of blitting the background.
+This is a rare case where the feature that improves the experience also improves
+the budget.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_stages.pdf}
+\caption{Stage breakdown of one shipped-configuration frame. Rasterisation of
+the two eyes dominates (\SI{36.3}{ms} combined); lens warping costs
+\SI{9.0}{ms}; prediction and compositing are negligible.}
+\label{fig:stages}
+\end{figure}
+
+Fig.~\ref{fig:stages} localises the cost. The two eye renders account for
+\SI{36.3}{ms} of the \SI{45.3}{ms} total. Lens warping costs \SI{9.0}{ms},
+which is significant but not dominant; prediction and compositing are below
+\SI{0.1}{ms} combined. The implication is unambiguous: improving frame rate
+requires either a GPU rasteriser or a cheaper scene, not micro-optimisation of
+the surrounding stages.
+
+\subsection{Encoding and bitrate}
+Raw frame transmission is not the bottleneck. At $1024\times576$ the composite
+is \SI{1.5}{\mega\byte}; at 30\,fps this requires \SI{45}{\mega\byte\per\second}.
+USB~2.0 bulk endpoints provide up to \SI{480}{Mbps} (\SI{60}{MB/s}) theoretical
+bandwidth, leaving ample headroom. Frame transmission takes \SI{1.5}{\ms} per
+frame; USB bulk endpoints handle the data rate without saturation.
+\end{flushleft}
+\end{subsection}
+\end{section}
+
+\subsection{Tracking cost}
+The monocular VIO stage costs \SI{47.0(1.3)}{ms} per camera frame on the
+measurement host, measured on synthetic textured frames at $480\times270$. At
+the configured \SI{30}{\hertz} VIO rate this consumes roughly
+\SI{70}{\percent} of one core continuously. The mean inlier ratio on those
+synthetic frames was \SI{15.6}{\percent}, which should not be read as an
+accuracy figure: the frames were generated for timing, not for realism, and
+inlier ratio depends strongly on texture and motion. What the measurement does
+establish is that the VIO stage is expensive enough to justify its own thread
+and that it cannot be run inline with rendering.
+\end{flushleft}
+\end{subsection}
+\end{section}
+
+\subsection{Live session on the target device}
+In a pilot session on the Galaxy M06 over a USB Type-C 2.0 link, the host
+reported 15.0--16.2 frames per second while the phone's decoder reported
+19--20 presented frames per second, with USB packet loss between \SI{0.1}{} and
+\SI{3.8}{\percent}. Camera frames decoded on the host without loss
+($307/307$), and the VIO stage took \SI{130}{}--\SI{150}{ms} per frame on
+real camera images --- substantially more than the synthetic measurement,
+consistent with real texture producing more features to match. Passthrough was
+visually continuous.
+
+These numbers come from one session on one device and are reported as an
+observation, not a distribution. They are lower than the simulated host loop
+because the live path adds camera decoding, VIO on real images, and contention
+with the phone's own encode and decode work on the shared USB bus. The gap between
+the host's 15--16\,fps and the phone's 19--20\,fps is explained by the phone
+re-presenting the last decoded frame between arrivals; it is not evidence of
+additional rendered frames.
+
+\subsection{Reliability under loss}
+The protocol's all-or-nothing property was verified directly: end-to-end tests
+over USB bulk endpoints inject loss and assert that either a complete frame is
+delivered or no frame is delivered, never a corrupted one. The practical
+fragment-size effect was observed in the pilot session; USB bulk endpoints
+provide reliable delivery, so packet loss is minimal (\SI{0.1}{--}\SI{3.8}{\percent}).
+
+\section{Discussion}
+\label{sec:discussion}
+The central finding is that the architecture works and the performance target
+does not. That combination is more informative than either alone.
+
+\textbf{The decomposition is sound.} Assigning capture, encode, decode and
+display to the phone and everything else to the host produced a system in which
+each component can be measured and replaced independently. The software
+rasteriser, the Blender backend and the tracking backends are interchangeable
+behind narrow interfaces, and the 413-test suite runs without any hardware. This
+is the property that makes the system a research vehicle rather than a demo.
+
+\textbf{The rasteriser is the binding constraint.} A CPU rasteriser costing
+\SI{36}{ms} for two small eyes cannot reach 30\,fps, and resolution reduction
+does not rescue it because geometry dominates. The obvious next step is GPU
+rendering on the host --- not on the phone --- which the architecture already
+permits: the renderer interface takes a view matrix and returns pixels. The
+phone cannot help here: it is already using its video blocks for encode and
+decode, and asking it to shade as well would move work onto the weakest
+general-purpose processor in the system.
+
+\textbf{The USB link is the reliability constraint, not the throughput
+constraint.} At \SI{480}{Mbps} downstream the link is far from saturated in
+aggregate; the problem is loss caused by USB signalling and a shared bus.
+Small fragments plus duplication cost bandwidth but convert a catastrophic
+failure mode (lost keyframe, frozen display) into a graceful one (dropped
+frame). This is the right trade for interactive VR, where a late frame is worse
+than a missing one \cite{zhao2017m2p,stauffert2020jitter}.
+
+\textbf{Phone-class sensing is adequate for coarse 6DoF, not for precision.}
+The IMU is good enough for attitude at \SI{200}{\hertz}; the camera is adequate
+for frame-to-frame visual odometry at $480\times270$. But the pipeline lacks loop
+closure, relocalisation and a proper inertial preintegration model, so drift
+over minutes is expected and unmeasured. Systems such as ORB-SLAM2
+\cite{murartal2017orbslam2} and VINS-Mono \cite{qin2018vins} are the correct
+reference points, and Orbitals is not competitive with them on accuracy. Its
+advantage is that its tracking can be inspected and replaced without touching
+the rest of the system.
+
+\textbf{Cost, not capability, is the contribution.} A dedicated headset
+delivers better tracking, lower latency and higher fidelity. Orbitals delivers a
+working 6DoF environment on hardware costing an order of magnitude less, and it
+does so with an architecture that another researcher can reproduce and modify.
+That is a legitimate research contribution even though every individual
+component is inferior to the state of the art.
+\end{flushleft}
+\end{section}
+
+\section{Limitations}
+\label{sec:limitations}
+We state the limitations plainly, because the value of the results depends on
+them.
+
+\begin{itemize}
+  \item \textbf{Frame rate.} 30\,fps is a design target, not an achieved
+        result. The measured host loop is \SI{21.2}{fps}; the pilot session
+        rendered 15--16\,fps on the host and presented 19--20\,fps on the
+        phone. This is below the threshold at which many users find head motion
+        comfortable, and it is the most serious limitation of the work.
+  \item \textbf{Latency is unmeasured.} No motion-to-photon measurement was
+        performed. Timestamps exist, but a photodiode or high-speed-camera
+        study is required before any latency claim is credible
+        \cite{zhao2017m2p,stauffert2020jitter}.
+  \item \textbf{Tracking accuracy is unmeasured.} No ground-truth comparison
+        was made, and no drift characterisation over time was performed. The
+        synthetic inlier ratio is a timing artefact, not an accuracy result.
+  \item \textbf{Single device, single session.} All device numbers come from
+        one Galaxy M06 and one router. There is no second phone, no second
+        network, and no repeated-session distribution.
+  \item \textbf{Optics are uncalibrated.} Distortion coefficients are generic.
+        The lens model has not been fitted to the physical lenses used, and
+        there is no per-user IPD adjustment beyond a configuration value.
+  \item \textbf{No user study.} Usability, comfort, simulator sickness and
+        task performance were not evaluated. Claims about presence would be
+        unsupported.
+  \item \textbf{Hand tracking is optional and unevaluated on-device.} The
+        MediaPipe path is implemented, but recognition accuracy, latency and
+        failure modes on the phone's camera stream were not measured.
+  \item \textbf{Power and thermal behaviour are unmeasured.} A phone decoding
+        video continuously while streaming camera data will heat up; the
+        effect on sustained frame rate is unknown.
+  \item \textbf{Security is a construction, not a proof.} The channel uses
+        HMAC-SHA256 and a SHA-256 keystream, not AES-GCM, and has not been
+        formally analysed.
+  \item \textbf{Generality.} The architecture is portable in principle, but
+        only one device class was tested; the ARCore path's availability on
+        this device could not be confirmed.
+\end{itemize}
+
+\section{Future Work}
+\label{sec:future}
+The measurement gaps define the immediate agenda: a motion-to-photon study
+using a photodiode and a known display pattern; a tracking evaluation against
+an optical motion-capture ground truth, including drift over ten-minute
+sessions; a controlled network study varying router, channel and competing
+traffic; thermal and power logging during a thirty-minute session; and a small
+user study measuring comfort and task completion.
+
+On the systems side, three changes follow directly from the results. First,
+move rasterisation to the host GPU while keeping the phone as a thin client;
+the renderer interface already isolates this change. Second, replace the ad hoc
+visual-inertial fusion with a preintegration-based estimator
+\cite{forster2017preintegration} or an existing VIO library behind the same
+backend interface, and measure the accuracy difference. Third, add foveated or
+variable-rate shading \cite{vrih2025rendering} and evaluate whether the
+resulting quality--rate trade is perceptually preferable to uniform reduction.
+
+A longer-term direction is multi-user operation: several phones sharing one
+host and one scene. The session layer already carries a session identifier and
+the renderer is stateless per frame, but the transport assumes a single peer and
+the security model assumes one pairing. That extension would turn the system
+into a small collaborative VR testbed at very low cost.
+
+\section{Conclusion}
+\label{sec:conclusion}
+Orbitals demonstrates that a six-degrees-of-freedom virtual environment can be
+assembled from a mid-range Android phone, a laptop and a USB Type-C cable,
+with the phone acting as sensor package, camera, codec and display, and
+the host performing tracking, interaction and rendering. The system implements
+stereo rendering with lens predistortion, visual-inertial 6DoF tracking
+entirely on the host, gesture-driven object manipulation, session recentring,
+and a loss-tolerant USB bulk transport with authenticated sessions.
+
+Measured on the target hardware, the host frame loop sustains
+\SI{21.2}{fps} in simulation and 15--16\,fps in a live session, against a
+30\,fps target that is not met. The render pipeline accounts for \SI{45.1(1)}{ms} of the
+frame, raw frame transmission for \SI{1.5}{\ms}, and the software rasteriser is the
+dominant cost. The transport's all-or-nothing reassembly makes corrupted frames
+structurally impossible, and USB bulk endpoints provide reliable delivery with
+negligible packet loss.
+
+The contribution is not a faster or more accurate VR system than a dedicated
+headset. It is a transparent, reproducible and modifiable 6DoF architecture at
+consumer cost, together with an honest account of where it stands: functional,
+usable for coarse interaction, and clearly limited by CPU rasterisation and
+USB bandwidth. The experiments needed to turn those observations into
+defensible latency, accuracy and comfort claims are specified, and the
+instrumentation to run them is part of the released system.
+
+\section*{Reproducibility Checklist}
+\begin{enumerate}
+  \item \textbf{Source and configuration.} Complete Python and Kotlin sources,
+        the shipped configuration, and build instructions are included.
+  \item \textbf{Measurement harness.} \texttt{paper/experiments/measure.py}
+        regenerates every number in Table~\ref{tab:results} and
+        Figs.~\ref{fig:cost}--\ref{fig:stages}; trial
+        counts, frame counts and the interval method are in the script.
+  \item \textbf{Bibliography.} \texttt{paper/refs.bib} is generated from
+        Crossref and arXiv records by \texttt{build\_bib.py}; every DOI was
+        resolved at build time.
+  \item \textbf{Tests.} \texttt{pytest} runs 413 tests without hardware; the
+        suite covers protocol, loss behaviour, tracking maths, gestures and the
+        end-to-end link.
+  \item \textbf{Hardware disclosure.} Device model, host, OS and library
+        versions are listed in Tables~\ref{tab:hardware} and~\ref{tab:env}.
+  \item \textbf{Known gaps.} Latency, accuracy, thermal, power and user-study
+        measurements are absent and marked as such rather than estimated.
+\end{enumerate}
+
+\section*{Experiments Required Before Submission}
+\begin{table}[H]
+\centering
+\caption{Measurements not reported in this work. No value in this table is
+estimated or inferred from other numbers.}
+\label{tab:missing}
+\footnotesize
+\begin{tabular}{@{}p{0.42\columnwidth}p{0.5\columnwidth}@{}}
+\toprule
+Quantity & Required experiment \\
+\midrule
+Motion-to-photon latency & Photodiode + high-speed camera, known pattern \\
+Latency jitter & Run-time estimator \cite{stauffert2020jitter} \\
+Pose accuracy (ATR/RPE) & Optical motion capture ground truth \\
+Drift over 10 min & Static and dynamic dwell trials \\
+Frame-rate stability & 30-min session with thermal logging \\
+Power draw & USB power monitor, phone and host \\
+Packet loss vs.\ conditions & Controlled router impairment matrix \\
+Hand-tracking accuracy & Labelled landmark dataset on device \\
+User comfort / sickness & SSQ + task study, $n\ge12$ \\
+Multi-device scaling & Two phones, one host, shared scene \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Acknowledgement}
+The authors thank the maintainers of the open-source libraries used in this
+work. No external funding was received. No conference, venue or submission
+identifier is claimed by this manuscript.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

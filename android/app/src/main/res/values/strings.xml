@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VRLink</string>
+    <string name="setup_title">VRLink — phone as headset</string>
+    <string name="host_label">Mac address (host or host:port)</string>
+    <string name="code_label">Pairing code from the Mac</string>
+    <string name="default_host">192.168.1.10:47777</string>
+    <string name="connect">Connect &amp; enter VR</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="calibrate">Calibrate</string>
+    <string name="recenter">Recenter</string>
+    <string name="status_idle">Idle. Enter the Mac\'s address and the 6-digit pairing code.</string>
+    <string name="hint_show_setup">Tap the screen to show the setup panel</string>
+</resources>
